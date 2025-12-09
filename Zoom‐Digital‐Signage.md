@@ -1,4 +1,4 @@
-# Zoom Digital Signage - Design and Scope
+# Zoom Digital Signage - Design and Scope (zoom <--> biq)
 
 ## Overview
 
