@@ -70,15 +70,15 @@ flowchart TD
     
     PublishZoom --> End([Content Published])
     
-    style Start fill:#e1f5ff
-    style End fill:#c8e6c9
-    style Upload fill:#fff3e0
-    style Schedule fill:#fff3e0
-    style LoadTemplate fill:#f3e5f5
-    style ProcessTemplate fill:#f3e5f5
-    style CacheContent fill:#e8f5e9
-    style SchedulerStart fill:#ffebee
-    style PublishZoom fill:#e3f2fd
+    style Start fill:#4a90e2,stroke:#2c5aa0,stroke-width:2px
+    style End fill:#52c41a,stroke:#389e0d,stroke-width:2px
+    style Upload fill:#fa8c16,stroke:#d46b08,stroke-width:2px
+    style Schedule fill:#fa8c16,stroke:#d46b08,stroke-width:2px
+    style LoadTemplate fill:#722ed1,stroke:#531dab,stroke-width:2px
+    style ProcessTemplate fill:#722ed1,stroke:#531dab,stroke-width:2px
+    style CacheContent fill:#13c2c2,stroke:#08979c,stroke-width:2px
+    style SchedulerStart fill:#eb2f96,stroke:#c41d7f,stroke-width:2px
+    style PublishZoom fill:#1890ff,stroke:#096dd9,stroke-width:2px
 ```
 
 ### Content Upload and Scheduling Flow
@@ -150,13 +150,13 @@ flowchart TD
     
     Publish --> End([Content Published to Zoom])
     
-    style Start fill:#e1f5ff
-    style End fill:#c8e6c9
-    style CheckSchedule fill:#fff3e0
-    style CheckZoomMaster fill:#f3e5f5
-    style CheckResource fill:#f3e5f5
-    style UseResourceType fill:#e8f5e9
-    style Publish fill:#e3f2fd
+    style Start fill:#4a90e2,stroke:#2c5aa0,stroke-width:2px
+    style End fill:#52c41a,stroke:#389e0d,stroke-width:2px
+    style CheckSchedule fill:#fa8c16,stroke:#d46b08,stroke-width:2px
+    style CheckZoomMaster fill:#722ed1,stroke:#531dab,stroke-width:2px
+    style CheckResource fill:#722ed1,stroke:#531dab,stroke-width:2px
+    style UseResourceType fill:#13c2c2,stroke:#08979c,stroke-width:2px
+    style Publish fill:#1890ff,stroke:#096dd9,stroke-width:2px
 ```
 
 ### Dynamic Content Generation Flow
@@ -184,12 +184,12 @@ flowchart LR
     
     Ready --> Scheduler[Publish Scheduler<br/>Retrieves Cached Content]
     
-    style Start fill:#e1f5ff
-    style Ready fill:#c8e6c9
-    style LoadTemplate fill:#fff3e0
-    style ProcessSpEL fill:#f3e5f5
-    style Cache fill:#e8f5e9
-    style Scheduler fill:#ffebee
+    style Start fill:#4a90e2,stroke:#2c5aa0,stroke-width:2px
+    style Ready fill:#52c41a,stroke:#389e0d,stroke-width:2px
+    style LoadTemplate fill:#fa8c16,stroke:#d46b08,stroke-width:2px
+    style ProcessSpEL fill:#722ed1,stroke:#531dab,stroke-width:2px
+    style Cache fill:#13c2c2,stroke:#08979c,stroke-width:2px
+    style Scheduler fill:#eb2f96,stroke:#c41d7f,stroke-width:2px
 ```
 
 ---
