@@ -93,35 +93,52 @@ sequenceDiagram
     participant ContentCache
     participant ZoomAPI
 
-    User->>AdminPortal: Upload/Select Content
-    User->>AdminPortal: Set Start Time, End Time, Priority
-    AdminPortal->>Backend: POST /api/zoom/content/upload
-    Backend->>Database: Store Content Schedule
+    rect rgb(74, 144, 226)
+        User->>AdminPortal: Upload/Select Content
+        User->>AdminPortal: Set Start Time, End Time, Priority
+    end
+    
+    rect rgb(250, 140, 22)
+        AdminPortal->>Backend: POST /api/zoom/content/upload
+        Backend->>Database: Store Content Schedule
+    end
     
     alt Content Uses Template
-        Backend->>Database: Load Template (Resource Type/Resource/Zoom Room Master)
-        Backend->>Database: Load Data using Spring Expressions
-        Backend->>TemplateEngine: Process Template with SpEL
-        TemplateEngine->>Backend: Generated Dynamic Content
-        Backend->>ContentCache: Cache Prepared Content
+        rect rgb(114, 46, 209)
+            Backend->>Database: Load Template (Resource Type/Resource/Zoom Room Master)
+            Backend->>Database: Load Data using Spring Expressions
+            Backend->>TemplateEngine: Process Template with SpEL
+            TemplateEngine->>Backend: Generated Dynamic Content
+        end
+        rect rgb(19, 194, 194)
+            Backend->>ContentCache: Cache Prepared Content
+        end
     else Static Content
-        Backend->>ContentCache: Cache Static Content
+        rect rgb(19, 194, 194)
+            Backend->>ContentCache: Cache Static Content
+        end
     end
     
     Note over ContentCache: Content Ready Before Scheduler
     
-    Backend->>Backend: Publish Scheduler Executes
-    Backend->>Database: Get Active Schedules (Current Time within Start/End)
-    Backend->>Backend: Sort by Priority (Highest First)
-    Backend->>ContentCache: Get Pre-generated Content
-    
-    alt No Active Schedules
-        Backend->>Database: Get Default Content (Zoom Master → Resource → Resource Type)
-        Backend->>ContentCache: Get Default Content
+    rect rgb(235, 47, 150)
+        Backend->>Backend: Publish Scheduler Executes
+        Backend->>Database: Get Active Schedules (Current Time within Start/End)
+        Backend->>Backend: Sort by Priority (Highest First)
+        Backend->>ContentCache: Get Pre-generated Content
     end
     
-    Backend->>ZoomAPI: PUT /api/masters/zoomrooms/{id}/digital-signage
-    ZoomAPI-->>Backend: Success Response
+    alt No Active Schedules
+        rect rgb(19, 194, 194)
+            Backend->>Database: Get Default Content (Zoom Master → Resource → Resource Type)
+            Backend->>ContentCache: Get Default Content
+        end
+    end
+    
+    rect rgb(24, 144, 255)
+        Backend->>ZoomAPI: PUT /api/masters/zoomrooms/{id}/digital-signage
+        ZoomAPI-->>Backend: Success Response
+    end
 ```
 
 ### Default Content Resolution Flow
