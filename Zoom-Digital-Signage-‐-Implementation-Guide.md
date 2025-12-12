@@ -66,7 +66,7 @@ flowchart TD
     UseResource --> GetContent
     UseResourceType --> GetContent
     
-    GetContent --> PublishZoom[Publish to Zoom API<br/>PUT /api/masters/zoomrooms/{id}/digital-signage]
+    GetContent --> PublishZoom["Publish to Zoom API<br/>PUT /api/masters/zoomrooms/id/digital-signage"]
     
     PublishZoom --> End([Content Published])
     
@@ -136,7 +136,7 @@ sequenceDiagram
     end
     
     rect rgb(24, 144, 255)
-        Backend->>ZoomAPI: PUT /api/masters/zoomrooms/{id}/digital-signage
+        Backend->>ZoomAPI: "PUT /api/masters/zoomrooms/id/digital-signage"
         ZoomAPI-->>Backend: Success Response
     end
 ```
