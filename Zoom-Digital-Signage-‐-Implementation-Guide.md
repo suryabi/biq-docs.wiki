@@ -8,10 +8,189 @@ This document provides detailed implementation steps for integrating Zoom Digita
 
 ## Table of Contents
 
-1. [Architecture Overview](#architecture-overview)
-2. [Backend Implementation](#backend-implementation)
-3. [Frontend Implementation](#frontend-implementation)
-4. [API Endpoints](#api-endpoints)
+1. [Data Flow Diagram](#data-flow-diagram)
+2. [Architecture Overview](#architecture-overview)
+3. [Backend Implementation](#backend-implementation)
+4. [Frontend Implementation](#frontend-implementation)
+5. [API Endpoints](#api-endpoints)
+
+---
+
+## Data Flow Diagram
+
+The following diagram illustrates the complete data flow for Zoom Digital Signage implementation:
+
+```mermaid
+flowchart TD
+    Start([User Action]) --> Upload[Upload/Select Content]
+    Upload --> Schedule[Assign Scheduling Parameters<br/>Start Time, End Time, Priority]
+    
+    Schedule --> StoreSchedule[Store Content Schedule in DB]
+    
+    StoreSchedule --> TemplateCheck{Content Uses<br/>Template?}
+    
+    TemplateCheck -->|Yes| LoadTemplate[Load Template<br/>Resource Type/Resource/Zoom Room Master]
+    TemplateCheck -->|No| StaticContent[Static Content Ready]
+    
+    LoadTemplate --> LoadData[Load Data from DB<br/>Using Spring Expressions]
+    LoadData --> ProcessTemplate[Process Template with SpEL<br/>Generate Dynamic Content]
+    ProcessTemplate --> CacheContent[Cache Prepared Content]
+    
+    StaticContent --> CacheContent
+    
+    CacheContent --> PrePublish[Content Ready Before<br/>Publish Scheduler]
+    
+    PrePublish --> SchedulerStart[Publish Scheduler Starts]
+    
+    SchedulerStart --> ForEachRoom[For Each Zoom Room]
+    
+    ForEachRoom --> CheckSchedules[Check Active Schedules<br/>Current Time within Start/End]
+    
+    CheckSchedules --> HasActive{Active<br/>Schedules?}
+    
+    HasActive -->|Yes| SortPriority[Sort by Priority<br/>Highest First]
+    HasActive -->|No| CheckDefault[Check Default Content]
+    
+    SortPriority --> SelectTop[Select Top Priority Content]
+    SelectTop --> GetContent[Get Pre-generated Content]
+    
+    CheckDefault --> CheckZoomMaster{Zoom Room Master<br/>Has Default?}
+    
+    CheckZoomMaster -->|Yes| UseZoomMaster[Use Zoom Room Master<br/>Default Content]
+    CheckZoomMaster -->|No| CheckResource{Resource<br/>Has Default?}
+    
+    CheckResource -->|Yes| UseResource[Use Resource<br/>Default Content]
+    CheckResource -->|No| UseResourceType[Use Resource Type<br/>Default Content]
+    
+    UseZoomMaster --> GetContent
+    UseResource --> GetContent
+    UseResourceType --> GetContent
+    
+    GetContent --> PublishZoom[Publish to Zoom API<br/>PUT /api/masters/zoomrooms/{id}/digital-signage]
+    
+    PublishZoom --> End([Content Published])
+    
+    style Start fill:#e1f5ff
+    style End fill:#c8e6c9
+    style Upload fill:#fff3e0
+    style Schedule fill:#fff3e0
+    style LoadTemplate fill:#f3e5f5
+    style ProcessTemplate fill:#f3e5f5
+    style CacheContent fill:#e8f5e9
+    style SchedulerStart fill:#ffebee
+    style PublishZoom fill:#e3f2fd
+```
+
+### Content Upload and Scheduling Flow
+
+```mermaid
+sequenceDiagram
+    participant User
+    participant AdminPortal
+    participant Backend
+    participant Database
+    participant TemplateEngine
+    participant ContentCache
+    participant ZoomAPI
+
+    User->>AdminPortal: Upload/Select Content
+    User->>AdminPortal: Set Start Time, End Time, Priority
+    AdminPortal->>Backend: POST /api/zoom/content/upload
+    Backend->>Database: Store Content Schedule
+    
+    alt Content Uses Template
+        Backend->>Database: Load Template (Resource Type/Resource/Zoom Room Master)
+        Backend->>Database: Load Data using Spring Expressions
+        Backend->>TemplateEngine: Process Template with SpEL
+        TemplateEngine->>Backend: Generated Dynamic Content
+        Backend->>ContentCache: Cache Prepared Content
+    else Static Content
+        Backend->>ContentCache: Cache Static Content
+    end
+    
+    Note over ContentCache: Content Ready Before Scheduler
+    
+    Backend->>Backend: Publish Scheduler Executes
+    Backend->>Database: Get Active Schedules (Current Time within Start/End)
+    Backend->>Backend: Sort by Priority (Highest First)
+    Backend->>ContentCache: Get Pre-generated Content
+    
+    alt No Active Schedules
+        Backend->>Database: Get Default Content (Zoom Master → Resource → Resource Type)
+        Backend->>ContentCache: Get Default Content
+    end
+    
+    Backend->>ZoomAPI: PUT /api/masters/zoomrooms/{id}/digital-signage
+    ZoomAPI-->>Backend: Success Response
+```
+
+### Default Content Resolution Flow
+
+```mermaid
+flowchart TD
+    Start([Content Resolution Request]) --> CheckSchedule{Active<br/>Schedule<br/>Exists?}
+    
+    CheckSchedule -->|Yes| GetSchedule[Get Active Schedules]
+    GetSchedule --> SortPriority[Sort by Priority<br/>Highest First]
+    SortPriority --> SelectContent[Select Top Priority Content]
+    SelectContent --> Publish[Publish to Zoom]
+    
+    CheckSchedule -->|No| CheckZoomMaster{Zoom Room Master<br/>Has Default<br/>Content?}
+    
+    CheckZoomMaster -->|Yes| UseZoomMaster[Use Zoom Room Master<br/>Default Content]
+    UseZoomMaster --> Publish
+    
+    CheckZoomMaster -->|No| CheckResource{Resource<br/>Has Default<br/>Content?}
+    
+    CheckResource -->|Yes| UseResource[Use Resource<br/>Default Content]
+    UseResource --> Publish
+    
+    CheckResource -->|No| UseResourceType[Use Resource Type<br/>Default Content]
+    UseResourceType --> Publish
+    
+    Publish --> End([Content Published to Zoom])
+    
+    style Start fill:#e1f5ff
+    style End fill:#c8e6c9
+    style CheckSchedule fill:#fff3e0
+    style CheckZoomMaster fill:#f3e5f5
+    style CheckResource fill:#f3e5f5
+    style UseResourceType fill:#e8f5e9
+    style Publish fill:#e3f2fd
+```
+
+### Dynamic Content Generation Flow
+
+```mermaid
+flowchart LR
+    Start([Schedule Created]) --> IdentifyTemplate[Identify Template Level<br/>Resource Type/Resource/Zoom Room Master]
+    
+    IdentifyTemplate --> LoadTemplate[Load Template from Storage]
+    LoadTemplate --> LoadData[Load Data from DB<br/>Using Spring Expressions]
+    
+    LoadData --> DataContext[Prepare Data Context<br/>Resource, Master, Related Entities]
+    
+    DataContext --> ProcessSpEL[Process SpEL Expressions<br/>in Template]
+    
+    ProcessSpEL --> ReplacePlaceholders[Replace Placeholders<br/>with Actual Values]
+    
+    ReplacePlaceholders --> GenerateContent[Generate Final Content<br/>HTML/JSON/etc]
+    
+    GenerateContent --> Validate[Validate Generated Content]
+    
+    Validate --> Cache[Cache Prepared Content]
+    
+    Cache --> Ready[Content Ready for Publishing]
+    
+    Ready --> Scheduler[Publish Scheduler<br/>Retrieves Cached Content]
+    
+    style Start fill:#e1f5ff
+    style Ready fill:#c8e6c9
+    style LoadTemplate fill:#fff3e0
+    style ProcessSpEL fill:#f3e5f5
+    style Cache fill:#e8f5e9
+    style Scheduler fill:#ffebee
+```
 
 ---
 
